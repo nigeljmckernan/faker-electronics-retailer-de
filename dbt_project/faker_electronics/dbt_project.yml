@@ -1,0 +1,30 @@
+name: 'faker_electronics'
+version: '1.0.0'
+
+
+profile: 'faker_electronics_retailer_de'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  faker_electronics:
+    marts:
+      +materialized: table
+      +schema: analytics
+      +snowflake_warehouse: dbt_xs_wh
+    staging:
+      +materialized: view
+      +schema: staging
+      +snowflake_warehouse: dbt_xs_wh
+
+analyses:
+  +enabled: true

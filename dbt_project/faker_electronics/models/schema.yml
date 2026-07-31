@@ -1,0 +1,412 @@
+version: 2
+
+models:
+  - name: stg_customer_history_cleaned
+    description: "Cleaned and standardized customer history data from the source. This model applies data cleaning transformations including trimming whitespace, uppercasing strings, and converting dates."
+    columns:
+      - name: customer_date_key
+        description: "Surrogate key for customer and date combination. Primary Key."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_key
+        description: "Surrogate key for customer. Not unique over time (i.e. effective date)."
+        data_tests:
+          - not_null
+      - name: customer_id
+        description: "The identifier for the customer from the source system."
+        data_tests:
+          - not_null
+      - name: effective_date
+        description: "The date the customer record became effective. Converted to date type."
+        data_tests:
+          - not_null
+      - name: first_name
+        description: "The first name of the customer, trimmed and uppercased."
+      - name: last_name
+        description: "The last name of the customer, trimmed and uppercased."
+      - name: birth_date
+        description: "The birth date of the customer. Converted to date type."
+      - name: province
+        description: "The Canadian province of residence for the customer, trimmed and uppercased."
+        data_tests:
+          - not_null
+      - name: province_3
+        description: "First 3 characters of the province code, trimmed and uppercased."
+      - name: city
+        description: "The city of residence for the customer, trimmed and uppercased."
+      - name: email_address
+        description: "The email address of the customer, trimmed and uppercased."
+      - name: acquisition_channel
+        description: "The channel through which the customer was acquired, trimmed, uppercased, and spaces replaced with underscores."
+        data_tests:
+          - not_null
+      - name: loyalty_tier
+        description: "The loyalty tier of the customer, trimmed and uppercased."
+        data_tests:
+          - not_null
+
+  - name: stg_product_history_cleaned
+    description: "Cleaned and standardized product history data from the source. This model applies data cleaning transformations including trimming whitespace, uppercasing strings, replacing spaces with underscores, and converting data types."
+    columns:
+      - name: product_key
+        description: "Surrogate key for the product."
+        data_tests:
+          - not_null
+      - name: product_date_key
+        description: "Surrogate key for product and date combination. Primary Key."
+        data_tests:
+          - unique
+          - not_null
+      - name: sku
+        description: "The Stock Keeping Unit identifier for the product, trimmed and uppercased."
+        data_tests:
+          - not_null
+      - name: date_key
+        description: "Surrogate key for the effective date."
+        data_tests:
+          - not_null
+      - name: effective_date
+        description: "The date at which the product information is effective. Converted to date type."
+        data_tests:
+          - not_null
+      - name: prod_department
+        description: "The department of the product, trimmed and uppercased."
+        data_tests:
+          - not_null
+      - name: prod_sub_department
+        description: "The sub-department of the product, trimmed and uppercased."
+        data_tests:
+          - not_null
+      - name: prod_brand
+        description: "The brand or manufacturer of the product, trimmed and uppercased."
+        data_tests:
+          - not_null
+      - name: prod_name
+        description: "A brief description of the product, trimmed, uppercased, and spaces replaced with underscores."
+        data_tests:
+          - not_null
+      - name: prod_color
+        description: "The color of the product, trimmed and uppercased."
+        data_tests:
+          - not_null
+      - name: weight_grams
+        description: "The weight of the product in grams, converted to integer."
+        data_tests:
+          - not_null
+      - name: vendor_cost_cad
+        description: "The cost of the product from the vendor in Canadian Dollars, converted to decimal."
+        data_tests:
+          - not_null
+      - name: current_price_cad
+        description: "The current price of the product in Canadian Dollars, converted to decimal."
+        data_tests:
+          - not_null
+      - name: sku_popularity
+        description: "The popularity of the SKU used to determine probability of being ordered, converted to decimal."
+        data_tests:
+          - not_null
+
+  - name: stg_transaction_history_cleaned
+    description: "Cleaned and standardized transaction/order line data from the source. This model applies data cleaning transformations including converting timestamps and dates, generating surrogate keys, and type casting."
+    columns:
+      - name: transaction_line_key
+        description: "Surrogate key for the transaction line (order_id + line_number). Primary Key."
+        data_tests:
+          - unique
+          - not_null
+      - name: transaction_key
+        description: "Surrogate key for the transaction (order_id)."
+        data_tests:
+          - not_null
+      - name: customer_key
+        description: "Surrogate key for the customer."
+        data_tests:
+          - not_null
+      - name: order_id
+        description: "The identifier of the transaction from the source system."
+        data_tests:
+          - not_null
+      - name: line_number
+        description: "The line number within the transaction."
+        data_tests:
+          - not_null
+      - name: customer_id
+        description: "The identifier of the customer who made the transaction."
+        data_tests:
+          - not_null
+      - name: transaction_timestamp
+        description: "An ISO-8601 timestamp of the transaction, converted to timestamp type."
+        data_tests:
+          - not_null
+      - name: transaction_date
+        description: "The date of the transaction, extracted from the timestamp."
+        data_tests:
+          - not_null
+      - name: date_key
+        description: "Surrogate key for the transaction date."
+        data_tests:
+          - not_null
+      - name: product_key
+        description: "Surrogate key for the product (SKU)."
+        data_tests:
+          - not_null
+      - name: product_date_key
+        description: "Surrogate key for product and transaction date combination."
+        data_tests:
+          - not_null
+      - name: sku
+        description: "The Stock Keeping Unit identifier for the product, trimmed."
+        data_tests:
+          - not_null
+      - name: units_sold
+        description: "The number of units sold for the SKU in the transaction, converted to integer."
+        data_tests:
+          - not_null
+      - name: sales_amount_cad
+        description: "The total sales amount in Canadian Dollars for the SKU in the transaction, converted to decimal."
+        data_tests:
+          - not_null
+
+  - name: dim_customer_history
+    description: "SCD Type 2 dimension table containing the full historical customer data. This model tracks changes to customer attributes over time using effective_start_date and effective_end_date. Unlike dbt snapshots, this captures the complete historical data from the source."
+    columns:
+      - name: customer_date_key
+        description: "Surrogate key for customer and date combination. Primary Key."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_key
+        description: "Surrogate key for customer."
+        data_tests:
+          - not_null
+      - name: customer_id
+        description: "The identifier for the customer from the source system."
+        data_tests:
+          - not_null
+      - name: effective_start_date
+        description: "The date when this customer record became effective."
+        data_tests:
+          - not_null
+      - name: effective_end_date
+        description: "The date when this customer record was superseded. Set to '2999-12-31' for current records."
+        data_tests:
+          - not_null
+      - name: first_name
+        description: "The first name of the customer."
+      - name: last_name
+        description: "The last name of the customer."
+      - name: birth_date
+        description: "The birth date of the customer."
+      - name: province
+        description: "The Canadian province of residence for the customer."
+        data_tests:
+          - not_null
+      - name: province_3
+        description: "First 3 characters of the province code."
+      - name: city
+        description: "The city of residence for the customer."
+      - name: email_address
+        description: "The email address of the customer."
+      - name: acquisition_channel
+        description: "The channel through which the customer was acquired."
+        data_tests:
+          - not_null
+      - name: loyalty_tier
+        description: "The loyalty tier of the customer."
+        data_tests:
+          - not_null
+
+  - name: dim_customer
+    description: "Current customer dimension table containing only the most recent customer records. This is a view on dim_customer_history filtered to show only current records (effective_end_date = '2999-12-31')."
+    columns:
+      - name: customer_key
+        description: "Surrogate key for customer."
+        data_tests:
+          - not_null
+      - name: customer_id
+        description: "The identifier for the customer from the source system."
+        data_tests:
+          - not_null
+      - name: first_name
+        description: "The first name of the customer."
+      - name: last_name
+        description: "The last name of the customer."
+      - name: birth_date
+        description: "The birth date of the customer."
+      - name: province
+        description: "The Canadian province of residence for the customer."
+        data_tests:
+          - not_null
+      - name: province_3
+        description: "First 3 characters of the province code."
+      - name: city
+        description: "The city of residence for the customer."
+      - name: email_address
+        description: "The email address of the customer."
+      - name: acquisition_channel
+        description: "The channel through which the customer was acquired."
+        data_tests:
+          - not_null
+      - name: loyalty_tier
+        description: "The loyalty tier of the customer."
+        data_tests:
+          - not_null
+
+  - name: dim_product_history
+    description: "SCD Type 2 dimension table containing the full historical product data. This model tracks changes to product attributes over time using effective_start_date and effective_end_date. Unlike dbt snapshots, this captures the complete historical data from the source."
+    columns:
+      - name: product_key
+        description: "Surrogate key for the product."
+        data_tests:
+          - not_null
+      - name: product_date_key
+        description: "Surrogate key for product and date combination. Primary Key."
+        data_tests:
+          - unique
+          - not_null
+      - name: sku
+        description: "The Stock Keeping Unit identifier for the product."
+        data_tests:
+          - not_null
+      - name: date_key
+        description: "Surrogate key for the effective date."
+        data_tests:
+          - not_null
+      - name: effective_start_date
+        description: "The date when this product record became effective."
+        data_tests:
+          - not_null
+      - name: effective_end_date
+        description: "The date when this product record was superseded. Set to '2999-12-31' for current records."
+        data_tests:
+          - not_null
+      - name: prod_department
+        description: "The department of the product."
+        data_tests:
+          - not_null
+      - name: prod_sub_department
+        description: "The sub-department of the product."
+        data_tests:
+          - not_null
+      - name: prod_brand
+        description: "The brand or manufacturer of the product."
+        data_tests:
+          - not_null
+      - name: prod_name
+        description: "A brief description of the product."
+        data_tests:
+          - not_null
+      - name: prod_color
+        description: "The color of the product."
+        data_tests:
+          - not_null
+      - name: weight_grams
+        description: "The weight of the product in grams."
+        data_tests:
+          - not_null
+      - name: vendor_cost_cad
+        description: "The cost of the product from the vendor in Canadian Dollars."
+        data_tests:
+          - not_null
+      - name: current_price_cad
+        description: "The current price of the product in Canadian Dollars."
+        data_tests:
+          - not_null
+      - name: sku_popularity
+        description: "The popularity of the SKU used to determine probability of being ordered."
+        data_tests:
+          - not_null
+
+  - name: dim_product
+    description: "Current product dimension table containing only the most recent product records. This is a view on dim_product_history filtered to show only current records (effective_end_date = '2999-12-31')."
+    columns:
+      - name: product_key
+        description: "Surrogate key for the product."
+        data_tests:
+          - not_null
+      - name: sku
+        description: "The Stock Keeping Unit identifier for the product."
+        data_tests:
+          - not_null
+      - name: prod_department
+        description: "The department of the product."
+        data_tests:
+          - not_null
+      - name: prod_sub_department
+        description: "The sub-department of the product."
+        data_tests:
+          - not_null
+      - name: prod_brand
+        description: "The brand or manufacturer of the product."
+        data_tests:
+          - not_null
+      - name: prod_name
+        description: "A brief description of the product."
+        data_tests:
+          - not_null
+      - name: prod_color
+        description: "The color of the product."
+        data_tests:
+          - not_null
+      - name: weight_grams
+        description: "The weight of the product in grams."
+        data_tests:
+          - not_null
+      - name: vendor_cost_cad
+        description: "The cost of the product from the vendor in Canadian Dollars."
+        data_tests:
+          - not_null
+      - name: current_price_cad
+        description: "The current price of the product in Canadian Dollars."
+        data_tests:
+          - not_null
+      - name: sku_popularity
+        description: "The popularity of the SKU used to determine probability of being ordered."
+        data_tests:
+          - not_null
+
+  - name: fct_transaction_history
+    description: "Fact table containing transaction history with enriched customer and product dimension attributes. This model joins transaction data with customer and product history dimensions using SCD-2 logic to capture the attribute values as they existed at the time of each transaction."
+    columns:
+      - name: transaction_line_key
+        description: "Surrogate key for the transaction line. Primary Key."
+        data_tests:
+          - unique
+          - not_null
+      - name: transaction_key
+        description: "Surrogate key for the transaction."
+        data_tests:
+          - not_null
+      - name: customer_key
+        description: "Surrogate key for the customer who made the transaction."
+        data_tests:
+          - not_null
+      - name: province
+        description: "The Canadian province of residence for the customer at the time of transaction."
+      - name: acquisition_channel
+        description: "The channel through which the customer was acquired."
+      - name: transaction_timestamp
+        description: "The timestamp of the transaction."
+        data_tests:
+          - not_null
+      - name: transaction_date
+        description: "The date of the transaction."
+        data_tests:
+          - not_null
+      - name: product_key
+        description: "Surrogate key for the product sold in the transaction."
+        data_tests:
+          - not_null
+      - name: prod_department
+        description: "The department of the product at the time of transaction."
+      - name: prod_color
+        description: "The color of the product at the time of transaction."
+      - name: units_sold
+        description: "The number of units sold for the product in the transaction."
+        data_tests:
+          - not_null
+      - name: sales_amount_cad
+        description: "The total sales amount in Canadian Dollars for the product in the transaction."
+        data_tests:
+          - not_null

@@ -1,0 +1,25 @@
+snapshots:
+  - name: dim_customer_history
+    relation: "ref('stg_customer_history_cleaned')"
+    description: "SCD Type 2 snapshot of customer history data."
+    config:
+      enabled: false # Instead relying on the marts model dim_customer_history
+      strategy: timestamp
+      schema: analytics
+      unique_key: customer_key
+      updated_at: effective_date
+      snapshot_meta_column_names: 
+        dbt_valid_from: "effective_start_date"
+        dbt_valid_to: "effective_end_date"
+  - name: dim_product_history
+    relation: "ref('stg_product_history_cleaned')"
+    description: "SCD Type 2 snapshot of product history data."
+    config:
+      enabled: false # Instead relying on the marts model dim_product_history
+      strategy: timestamp
+      schema: analytics
+      unique_key: product_key
+      updated_at: effective_date
+      snapshot_meta_column_names: 
+        dbt_valid_from: "effective_start_date"
+        dbt_valid_to: "effective_end_date"

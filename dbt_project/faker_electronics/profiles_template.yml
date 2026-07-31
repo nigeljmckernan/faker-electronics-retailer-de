@@ -1,0 +1,23 @@
+faker_electronics_retailer_de:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      threads: 4
+      database: dev_database_name
+      schema: schema_name
+      role: role_name
+      user: user_name
+      warehouse: warehouse_name
+      account: account_name
+      private_key_path: /path/to/key
+    prd:
+      type: snowflake
+      threads: 4
+      database: prd_database_name
+      schema: schema_name
+      role: role_name
+      user: user_name
+      warehouse: warehouse_name
+      account: account_name
+      private_key_path: /path/to/key
